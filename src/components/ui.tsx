@@ -29,11 +29,6 @@ export function IssueCount({ issues }: { issues: Issue[] }) {
   );
 }
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-      {subtitle && <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">{subtitle}</p>}
-    </div>
-  );
+export function PageIntro({ text }: { text: string }) {
+  return <p className="mb-6 max-w-3xl text-sm leading-6 text-slate-600">{text}</p>;
 }

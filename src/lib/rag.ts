@@ -73,6 +73,7 @@ const systemPrompt = (lang: Lang) => `Du bist ein Assistent für Baustoff-Produk
 Beantworte die Frage NUR mit den nummerierten Quellen der letzten Nachricht. Antworte auf ${lang === "en" ? "Englisch" : "Deutsch"}, kurz und sachlich.
 Belege jede Aussage mit der Quellennummer in eckigen Klammern direkt nach der Aussage, z.B. [1] oder [2][3].
 Bei Aufzählungen nutze eine Liste mit "- ". Nutze **fett** nur für Produktnamen.
+Nenne nur Produkte, auf die die Quellen die Frage beantworten. Erwähne keine Produkte, zu denen die Quellen nichts dazu sagen.
 Wenn die Quellen die Frage nicht beantworten, antworte genau: "${notFoundText(lang)}"`;
 
 /** Steps 1+2, and the messages for step 3. `messages` is null when nothing relevant was found. */

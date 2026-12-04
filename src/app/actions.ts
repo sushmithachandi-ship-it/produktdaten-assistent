@@ -39,10 +39,3 @@ export async function setLanguage(lang: string) {
   revalidatePath("/", "layout");
 }
 
-export async function updateProfile(_prev: { saved?: boolean } | null, form: FormData) {
-  const name = String(form.get("name") ?? "").trim().slice(0, 80);
-  const supabase = await authClient();
-  await supabase.auth.updateUser({ data: { full_name: name } });
-  revalidatePath("/", "layout");
-  return { saved: true };
-}

@@ -29,15 +29,15 @@ export default async function DocumentPage(props: PageProps<"/dokumente/[id]">) 
   const extraction = doc.extraction as Extraction;
 
   return (
-    <div className="max-w-6xl">
-      <Link href="/datenblaetter" className="text-sm text-slate-500 hover:text-slate-800 hover:underline">
+    <div>
+      <Link href="/" className="text-sm text-slate-500 hover:text-slate-800 hover:underline">
         ← {t.review.back}
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
             {extraction.produktname?.value ?? doc.filename}
-          </h1>
+          </h2>
           <div className="mt-1 flex items-center gap-3 text-sm text-slate-500">
             <span>{doc.filename}</span>
             <StatusBadge status={doc.status} />

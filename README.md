@@ -33,7 +33,7 @@ Question ──► embedding ──► vector search (top 6, similarity ≥ 0.3)
 | `src/lib/ai.ts` | Azure connection (the only file that knows the AI provider) |
 | `src/eval/testset.ts`, `run.ts` | Test set (5 datasheets, 11 questions) and how it is scored |
 | `supabase/schema.sql` | Tables, vector index, search function, storage bucket |
-| `src/app/...` | Pages (Datenblätter, Prüfen, Produkte, Assistent, Evaluierung) and the API routes |
+| `src/app/...` | Pages (Datenblätter with upload and approved products, Prüfen with PDF viewer, Assistent, Evaluierung, Login) and the API routes |
 | `src/proxy.ts`, `src/lib/auth.ts` | Login with Supabase Auth: every page and API needs a signed-in user |
 | `src/lib/i18n.ts` | All UI texts in German and English (switch in the user menu) |
 | `src/app/actions.ts` | Sign in/out, language, profile (server actions) |

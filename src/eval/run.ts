@@ -26,7 +26,8 @@ export function containsKeyword(text: string, keyword: string): boolean {
   return keyword.split("|").some((alt) => norm(text).includes(norm(alt)));
 }
 
-export const isRefusal = (answer: string) => norm(answer).includes(norm("nicht in den Unterlagen"));
+// A refusal is the fixed sentence on its own, not a side note inside a real answer.
+export const isRefusal = (answer: string) => norm(answer).startsWith(norm("Das steht nicht in den Unterlagen"));
 
 export type ExtractionResult = {
   filename: string;

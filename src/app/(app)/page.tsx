@@ -1,97 +1,147 @@
-// Übersicht: greeting, key numbers, recent uploads, shortcuts
+// Datenblätter (home): upload + all datasheets, with tabs for "in review" and "approved".
+// The approved tab is the product data (replaces a separate products page).
 import Link from "next/link";
-import { IconChat, IconUpload } from "@/components/shell/Icons";
+import UploadForm from "@/components/UploadForm";
 import { IssueCount, StatusBadge } from "@/components/ui";
-import { currentUser } from "@/lib/auth";
+import { FIELDS, fieldLabel, type Values } from "@/lib/fields";
 import { getDict } from "@/lib/i18n-server";
 import { db } from "@/lib/supabase";
 import type { Issue } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
-export default async function OverviewPage() {
-  const [{ t }, user] = await Promise.all([getDict(), currentUser()]);
+type Tab = "alle" | "pruefung" | "freigegeben";
+const TABS: Tab[] = ["alle", "pruefung", "freigegeben"];
 
-  const [docs, lastEval] = await Promise.all([
+// columns of the "approved" tab
+const PRODUCT_COLUMNS = FIELDS.filter((f) =>
+  ["hersteller", "produktart", "dicke_mm", "brandverhalten", "feuchtraum_geeignet", "ean"].includes(f.key),
+);
+
+export default async function HomePage(props: PageProps<"/">) {
+  const { t, lang } = await getDict();
+  const { tab: rawTab } = await props.searchParams;
+  const tab: Tab = TABS.includes(rawTab as Tab) ? (rawTab as Tab) : "alle";
+
+  const [{ data: docs, error }, { data: products }] = await Promise.all([
     db()
       .from("documents")
-      .select("id, filename, status, issues, created_at, produkt:extraction->produktname->>value")
+      .select("id, filename, page_count, status, issues, created_at, produkt:extraction->produktname->>value")
       .order("created_at", { ascending: false }),
-    db().from("eval_runs").select("summary, created_at").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    db().from("products").select("document_id, attributes, approved_at"),
   ]);
-  const all = docs.data ?? [];
-  const approved = all.filter((d) => d.status === "freigegeben").length;
-  const answers = lastEval.data?.summary?.answers as { correct: number; total: number } | undefined;
-
-  const stats = [
-    { label: t.overview.datasheets, value: String(all.length), href: "/datenblaetter" },
-    { label: t.overview.open, value: String(all.length - approved), href: "/datenblaetter" },
-    { label: t.overview.approved, value: String(approved), href: "/produkte" },
-    {
-      label: t.overview.evalScore,
-      value: answers?.total ? `${Math.round((100 * answers.correct) / answers.total)} %` : "–",
-      hint: answers?.total ? t.overview.evalHint : t.overview.evalNone,
-      href: "/evaluierung",
-    },
-  ];
+  const all = docs ?? [];
+  const productByDoc = new Map((products ?? []).map((p) => [p.document_id, p]));
+  const counts = {
+    alle: all.length,
+    pruefung: all.filter((d) => d.status !== "freigegeben").length,
+    freigegeben: all.filter((d) => d.status === "freigegeben").length,
+  };
+  const rows = tab === "alle" ? all : all.filter((d) => (tab === "freigegeben") === (d.status === "freigegeben"));
+  const tabLabel = { alle: t.home.all, pruefung: t.home.inReview, freigegeben: t.home.approved };
 
   return (
-    <div className="max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{t.overview.greeting(user?.name.split(" ")[0] ?? "")}</h1>
-      <p className="mt-1 text-sm text-slate-600">{t.overview.intro}</p>
+    <div>
+      <p className="mb-5 max-w-3xl text-sm leading-6 text-slate-600">{t.home.intro}</p>
+      <UploadForm />
 
-      <div className="mt-8 grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-4">
-        {stats.map((s, i) => (
+      {error && <p className="mt-6 text-sm text-red-600">{error.message}</p>}
+
+      {/* tabs */}
+      <nav className="mt-8 flex gap-6 border-b border-slate-200" aria-label={t.nav.datasheets}>
+        {TABS.map((k) => (
           <Link
-            key={s.label}
-            href={s.href}
-            className={`px-5 py-4 hover:bg-slate-50 ${i > 0 ? "border-l border-slate-200" : ""} ${i === 2 ? "max-lg:border-l-0 max-lg:border-t" : ""} ${i === 3 ? "max-lg:border-t" : ""}`}
+            key={k}
+            href={k === "alle" ? "/" : `/?tab=${k}`}
+            aria-current={tab === k ? "page" : undefined}
+            className={`-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm transition-colors ${
+              tab === k ? "border-emerald-700 font-medium text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"
+            }`}
           >
-            <div className="text-xs text-slate-500">{s.label}</div>
-            <div className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{s.value}</div>
-            {s.hint && <div className="text-xs text-slate-500">{s.hint}</div>}
+            {tabLabel[k]}
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
+                tab === k ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {counts[k]}
+            </span>
           </Link>
         ))}
-      </div>
+      </nav>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_17rem]">
-        <section>
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">{t.overview.recent}</h2>
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            {all.slice(0, 6).map((d, i) => (
-              <Link
-                key={d.id}
-                href={`/dokumente/${d.id}`}
-                className={`flex items-center gap-4 px-4 py-3 hover:bg-slate-50 ${i > 0 ? "border-t border-slate-100" : ""}`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-slate-900">{d.produkt ?? d.filename}</div>
-                  <div className="truncate text-xs text-slate-500">{d.filename}</div>
-                </div>
-                <IssueCount issues={d.issues as Issue[]} />
-                <StatusBadge status={d.status} />
-              </Link>
-            ))}
-            {all.length === 0 && <p className="px-4 py-6 text-sm text-slate-500">{t.overview.none}</p>}
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-3 lg:pt-8">
-          <Link
-            href="/datenblaetter"
-            className="flex items-center gap-3 rounded-lg bg-emerald-700 px-4 py-3.5 text-sm font-medium text-white hover:bg-emerald-800"
-          >
-            <IconUpload />
-            {t.overview.upload}
-          </Link>
-          <Link
-            href="/assistent"
-            className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-          >
-            <IconChat />
-            {t.overview.ask}
-          </Link>
-        </section>
+      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-xs text-slate-500">
+            {tab === "freigegeben" ? (
+              <tr>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.product}</th>
+                {PRODUCT_COLUMNS.map((c) => (
+                  <th key={c.key} className="px-4 py-2.5 font-medium">
+                    {fieldLabel(c, lang)}
+                    {c.unit ? ` (${c.unit})` : ""}
+                  </th>
+                ))}
+                <th className="px-4 py-2.5 font-medium">{t.products.approvedAt}</th>
+              </tr>
+            ) : (
+              <tr>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.product}</th>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.pages}</th>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.check}</th>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.uploaded}</th>
+                <th className="px-4 py-2.5 font-medium">{t.datasheets.status}</th>
+              </tr>
+            )}
+          </thead>
+          <tbody>
+            {rows.map((d) => {
+              const name = (
+                <td className="px-4 py-3">
+                  <Link href={`/dokumente/${d.id}`} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
+                    {d.produkt ?? d.filename}
+                  </Link>
+                  <div className="text-xs text-slate-500">{d.filename}</div>
+                </td>
+              );
+              if (tab === "freigegeben") {
+                const p = productByDoc.get(d.id);
+                const a = (p?.attributes ?? {}) as Values;
+                return (
+                  <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50">
+                    {name}
+                    {PRODUCT_COLUMNS.map((c) => (
+                      <td key={c.key} className="px-4 py-3 text-slate-700">{a[c.key] ?? "–"}</td>
+                    ))}
+                    <td className="px-4 py-3 text-slate-500">
+                      {p ? new Date(p.approved_at).toLocaleDateString(t.locale) : "–"}
+                    </td>
+                  </tr>
+                );
+              }
+              return (
+                <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50">
+                  {name}
+                  <td className="px-4 py-3 tabular-nums text-slate-600">{d.page_count}</td>
+                  <td className="px-4 py-3">
+                    <IssueCount issues={d.issues as Issue[]} />
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{new Date(d.created_at).toLocaleDateString(t.locale)}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={d.status} />
+                  </td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={tab === "freigegeben" ? PRODUCT_COLUMNS.length + 2 : 5} className="px-4 py-10 text-center text-slate-500">
+                  {tab === "freigegeben" ? t.products.empty : t.datasheets.empty}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

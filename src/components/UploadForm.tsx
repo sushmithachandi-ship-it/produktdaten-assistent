@@ -41,7 +41,7 @@ export default function UploadForm() {
         const f = e.dataTransfer.files?.[0];
         if (f && !busy) upload(f);
       }}
-      className={`rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors ${
+      className={`rounded-lg border-2 border-dashed px-6 py-6 text-center transition-colors ${
         dragging ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"
       }`}
     >
@@ -54,12 +54,14 @@ export default function UploadForm() {
           <p className="text-xs text-slate-500">{t.datasheets.workingHint}</p>
         </div>
       ) : (
-        <label className="flex cursor-pointer flex-col items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+        <label className="flex cursor-pointer items-center justify-center gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
             <IconUpload />
           </span>
-          <span className="text-sm font-medium text-emerald-700 hover:underline">{t.datasheets.pick}</span>
-          <span className="text-xs text-slate-500">{t.datasheets.pickHint}</span>
+          <span className="text-left">
+            <span className="block text-sm font-medium text-emerald-700 hover:underline">{t.datasheets.pick}</span>
+            <span className="block text-xs text-slate-500">{t.datasheets.pickHint}</span>
+          </span>
           <input
             type="file"
             accept="application/pdf"

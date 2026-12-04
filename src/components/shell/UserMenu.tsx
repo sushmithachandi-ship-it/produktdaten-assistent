@@ -1,11 +1,10 @@
 "use client";
-// Avatar button in the top bar with a dropdown: profile, settings, language, sign out.
-import Link from "next/link";
+// Avatar button in the top bar with a dropdown: profile, language, sign out.
 import { useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/actions";
 import { useT } from "@/components/I18nProvider";
 import type { CurrentUser } from "@/lib/auth";
-import { IconChevron, IconLogout, IconSettings } from "./Icons";
+import { IconChevron, IconLogout } from "./Icons";
 import LanguageSwitch from "./LanguageSwitch";
 
 export default function UserMenu({ user }: { user: CurrentUser }) {
@@ -52,15 +51,6 @@ export default function UserMenu({ user }: { user: CurrentUser }) {
             <span className="text-sm text-slate-700">{t.user.language}</span>
             <LanguageSwitch />
           </div>
-          <Link
-            href="/einstellungen"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <IconSettings className="h-4 w-4 text-slate-500" />
-            {t.user.settings}
-          </Link>
           <form action={signOut}>
             <button type="submit" role="menuitem" className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
               <IconLogout className="h-4 w-4 text-slate-500" />

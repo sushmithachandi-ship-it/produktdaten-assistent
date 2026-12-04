@@ -1,6 +1,6 @@
 // Evaluierung: scores of the test set over time + details of the latest run
 import EvalRunButton from "@/components/EvalRunButton";
-import { PageTitle } from "@/components/ui";
+import { PageIntro } from "@/components/ui";
 import type { EvalSummary, ExtractionResult, QaResult } from "@/eval/run";
 import { getDict } from "@/lib/i18n-server";
 import { db } from "@/lib/supabase";
@@ -40,8 +40,8 @@ export default async function EvalPage() {
   const latest = runs[0];
 
   return (
-    <div className="max-w-6xl">
-      <PageTitle title={t.evaluation.title} subtitle={t.evaluation.subtitle} />
+    <div>
+      <PageIntro text={t.evaluation.subtitle} />
       <EvalRunButton />
 
       {latest && (
@@ -71,7 +71,7 @@ export default async function EvalPage() {
               {latest.results.qa.map((r) => (
                 <tr key={r.question} className="border-t border-slate-100 align-top">
                   <td className="w-64 px-3 py-2 font-medium">{r.question}</td>
-                  <td className="px-3 py-2 text-slate-600">{r.answer}</td>
+                  <td className="px-3 py-2 text-slate-600">{r.answer.replaceAll("**", "")}</td>
                   <td className="px-3 py-2"><Ok ok={r.retrievalOk} /></td>
                   <td className="px-3 py-2"><Ok ok={r.answerOk} /></td>
                 </tr>

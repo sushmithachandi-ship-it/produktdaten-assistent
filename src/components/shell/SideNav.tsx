@@ -1,36 +1,33 @@
 "use client";
-// Left navigation; highlights the current section.
+// Left navigation: the three areas of the app. Settings live in the user menu.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useT } from "@/components/I18nProvider";
-import { IconBox, IconChat, IconCheck, IconDoc, IconHome, IconSettings } from "./Icons";
+import { IconChat, IconCheck, IconDoc } from "./Icons";
 import { LogoMark } from "./Logo";
+
+export function useSection() {
+  const { t } = useT();
+  const path = usePathname();
+  if (path.startsWith("/assistent")) return t.nav.assistant;
+  if (path.startsWith("/evaluierung")) return t.nav.evaluation;
+  if (path.startsWith("/dokumente")) return t.nav.review;
+  return t.nav.datasheets;
+}
+
+export function SectionTitle() {
+  return <h1 className="text-[15px] font-semibold text-slate-900">{useSection()}</h1>;
+}
 
 export default function SideNav() {
   const { t } = useT();
   const path = usePathname();
 
   const items = [
-    { href: "/", label: t.nav.overview, Icon: IconHome, match: (p: string) => p === "/" },
-    { href: "/datenblaetter", label: t.nav.datasheets, Icon: IconDoc, match: (p: string) => p.startsWith("/datenblaetter") || p.startsWith("/dokumente") },
-    { href: "/produkte", label: t.nav.products, Icon: IconBox, match: (p: string) => p.startsWith("/produkte") },
-    { href: "/assistent", label: t.nav.assistant, Icon: IconChat, match: (p: string) => p.startsWith("/assistent") },
-    { href: "/evaluierung", label: t.nav.evaluation, Icon: IconCheck, match: (p: string) => p.startsWith("/evaluierung") },
+    { href: "/", label: t.nav.datasheets, Icon: IconDoc, active: path === "/" || path.startsWith("/dokumente") },
+    { href: "/assistent", label: t.nav.assistant, Icon: IconChat, active: path.startsWith("/assistent") },
+    { href: "/evaluierung", label: t.nav.evaluation, Icon: IconCheck, active: path.startsWith("/evaluierung") },
   ];
-
-  const link = (href: string, label: string, Icon: typeof IconHome, active: boolean) => (
-    <Link
-      key={href}
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-        active ? "bg-white/10 font-medium text-white" : "text-slate-300 hover:bg-white/5 hover:text-white"
-      }`}
-    >
-      <Icon />
-      {label}
-    </Link>
-  );
 
   return (
     <aside className="hidden w-60 shrink-0 flex-col bg-[#14202e] px-3 py-5 md:flex">
@@ -42,12 +39,23 @@ export default function SideNav() {
         </div>
       </Link>
 
-      <nav className="flex flex-col gap-0.5">{items.map((i) => link(i.href, i.label, i.Icon, i.match(path)))}</nav>
+      <nav className="flex flex-col gap-0.5">
+        {items.map(({ href, label, Icon, active }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+              active ? "bg-white/10 font-medium text-white" : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Icon />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
-      <div className="mt-auto flex flex-col gap-0.5">
-        {link("/einstellungen", t.nav.settings, IconSettings, path.startsWith("/einstellungen"))}
-        <p className="mt-4 px-3 text-[11px] leading-4 text-slate-500">{t.brand.by}</p>
-      </div>
+      <p className="mt-auto px-3 text-[11px] leading-4 text-slate-500">{t.brand.by}</p>
     </aside>
   );
 }
