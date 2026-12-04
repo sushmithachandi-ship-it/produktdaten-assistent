@@ -45,7 +45,7 @@ export const EXTRACTION_CASES: { filename: string; expected: Record<string, stri
   },
   {
     filename: "ardex-x7g-s.pdf",
-    expected: { hersteller: "Ardex", norm: "12004", produktart: "kleber" },
+    expected: { hersteller: "Ardex", norm: "EN 12004", produktart: "kleber" },
   },
   {
     filename: "ardex-s7-plus.pdf",
