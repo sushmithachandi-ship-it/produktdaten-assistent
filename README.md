@@ -2,7 +2,7 @@
 
 A weekend prototype that turns supplier datasheets (PDF) into checked, structured product data, and answers questions about them with sources.
 
-**Flow:** upload a PDF → the AI extracts attributes (each with page and quote) → rules check the values → a person corrects and approves → the data is saved. A separate assistant answers questions about all the datasheets, cites document and page, and says *"Das steht nicht in den Unterlagen"* instead of guessing. An evaluation page scores the system against a hand-checked test set.
+**Flow:** sign in → upload a PDF → the AI extracts attributes (each with page and quote) → rules check the values → a person corrects and approves → the data is saved. A separate assistant answers questions about all the datasheets, cites document and page, and says *"Das steht nicht in den Unterlagen"* instead of guessing. An evaluation page scores the system against a hand-checked test set.
 
 **Stack:** Next.js (TypeScript) on Vercel · Supabase (Postgres + pgvector + Storage) · Azure AI Foundry (Azure OpenAI chat and embedding models)
 
@@ -34,7 +34,9 @@ Question ──► embedding ──► vector search (top 6, similarity ≥ 0.3)
 | `src/eval/testset.ts`, `run.ts` | Test set (5 datasheets, 11 questions) and how it is scored |
 | `supabase/schema.sql` | Tables, vector index, search function, storage bucket |
 | `src/app/...` | Pages (Datenblätter, Prüfen, Produkte, Assistent, Evaluierung) and the API routes |
-| `src/proxy.ts` | Password gate for the deployed app |
+| `src/proxy.ts`, `src/lib/auth.ts` | Login with Supabase Auth: every page and API needs a signed-in user |
+| `src/lib/i18n.ts` | All UI texts in German and English (switch in the user menu) |
+| `src/app/actions.ts` | Sign in/out, language, profile (server actions) |
 
 ## Setup
 
@@ -43,7 +45,8 @@ Question ──► embedding ──► vector search (top 6, similarity ≥ 0.3)
 3. **Env:** `cp .env.example .env.local` and fill in the values.
 4. **Run:** `npm install && npm run dev` → http://localhost:3000
 5. **Demo data:** download the PDFs listed in `samples/README.md` and upload them on the start page.
-6. **Deploy:** import the GitHub repo in Vercel and add the same env vars, including `DEMO_PASSWORD`.
+6. **Users:** create accounts in Supabase (Authentication → Users → Add user) and turn off public sign-ups.
+7. **Deploy:** import the GitHub repo in Vercel and add the same env vars.
 
 Checks: `npm test` (rules + chunking), `npm run typecheck`, `npm run lint`. GitHub Actions runs all of them on every push.
 

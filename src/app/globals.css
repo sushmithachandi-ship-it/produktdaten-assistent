@@ -6,6 +6,12 @@
 }
 
 body {
-  background: #f6f7f9;
+  background: #f4f6f8;
   color: #0f172a;
+}
+
+/* indeterminate progress bar (upload) */
+@keyframes slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }

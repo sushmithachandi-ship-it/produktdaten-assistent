@@ -3,12 +3,14 @@
 //   {"type":"delta","text":"…"}                     then: the answer, piece by piece
 //   {"type":"done"}  or  {"type":"error","message":"…"}
 import { ai, chatModel } from "@/lib/ai";
-import { NOT_FOUND, prepareAnswer, type ChatMessage } from "@/lib/rag";
+import { isLang } from "@/lib/i18n";
+import { notFoundText, prepareAnswer, type ChatMessage } from "@/lib/rag";
 
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as { question?: string; history?: ChatMessage[] };
+  const body = (await request.json()) as { question?: string; history?: ChatMessage[]; lang?: string };
+  const lang = isLang(body.lang) ? body.lang : "de";
   const question = body.question?.trim().slice(0, 1000);
   if (!question) return Response.json({ error: "Bitte eine Frage eingeben." }, { status: 400 });
 
@@ -22,11 +24,11 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (obj: object) => controller.enqueue(encoder.encode(JSON.stringify(obj) + "\n"));
       try {
-        const { query, sources, messages } = await prepareAnswer(question, history);
+        const { query, sources, messages } = await prepareAnswer(question, history, lang);
         send({ type: "sources", query, sources });
 
         if (!messages) {
-          send({ type: "delta", text: NOT_FOUND });
+          send({ type: "delta", text: notFoundText(lang) });
         } else {
           const completion = await ai().chat.completions.create({ model: chatModel(), messages, stream: true });
           for await (const chunk of completion) {

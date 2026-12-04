@@ -5,7 +5,8 @@ export type FieldType = "text" | "number" | "euroclass" | "ean" | "yesno";
 
 export type FieldDef = {
   key: string;
-  label: string; // German label shown in the UI
+  label: string; // German label (also used in the AI prompt)
+  labelEn: string;
   type: FieldType;
   required?: boolean;
   unit?: string;
@@ -15,22 +16,22 @@ export type FieldDef = {
 };
 
 export const FIELDS: FieldDef[] = [
-  { key: "produktname", label: "Produktname", type: "text", required: true },
-  { key: "hersteller", label: "Hersteller", type: "text", required: true },
+  { key: "produktname", label: "Produktname", labelEn: "Product name", type: "text", required: true },
+  { key: "hersteller", label: "Hersteller", labelEn: "Manufacturer", type: "text", required: true },
   {
     key: "produktart",
-    label: "Produktart",
+    label: "Produktart", labelEn: "Product type",
     type: "text",
     required: true,
     hint: "kurze Kategorie, z.B. Gipsplatte, Dämmplatte, Fliesenkleber",
   },
-  { key: "norm", label: "Norm", type: "text", hint: "z.B. EN 520, EN 13162, EN 12004" },
-  { key: "laenge_mm", label: "Länge", type: "number", unit: "mm", min: 10, max: 20000 },
-  { key: "breite_mm", label: "Breite", type: "number", unit: "mm", min: 10, max: 5000 },
-  { key: "dicke_mm", label: "Dicke", type: "number", unit: "mm", min: 0.1, max: 500 },
+  { key: "norm", label: "Norm", labelEn: "Standard", type: "text", hint: "z.B. EN 520, EN 13162, EN 12004" },
+  { key: "laenge_mm", label: "Länge", labelEn: "Length", type: "number", unit: "mm", min: 10, max: 20000 },
+  { key: "breite_mm", label: "Breite", labelEn: "Width", type: "number", unit: "mm", min: 10, max: 5000 },
+  { key: "dicke_mm", label: "Dicke", labelEn: "Thickness", type: "number", unit: "mm", min: 0.1, max: 500 },
   {
     key: "flaechengewicht_kg_m2",
-    label: "Flächengewicht",
+    label: "Flächengewicht", labelEn: "Weight per area",
     type: "number",
     unit: "kg/m²",
     min: 0.1,
@@ -38,13 +39,13 @@ export const FIELDS: FieldDef[] = [
   },
   {
     key: "brandverhalten",
-    label: "Brandverhalten",
+    label: "Brandverhalten", labelEn: "Reaction to fire",
     type: "euroclass",
     hint: "Euroklasse nach EN 13501-1, z.B. A1, A2-s1,d0, B-s1,d0",
   },
   {
     key: "waermeleitfaehigkeit",
-    label: "Wärmeleitfähigkeit λ",
+    label: "Wärmeleitfähigkeit λ", labelEn: "Thermal conductivity λ",
     type: "number",
     unit: "W/(m·K)",
     min: 0.01,
@@ -52,12 +53,14 @@ export const FIELDS: FieldDef[] = [
   },
   {
     key: "feuchtraum_geeignet",
-    label: "Für Feuchträume geeignet",
+    label: "Für Feuchträume geeignet", labelEn: "Suitable for wet rooms",
     type: "yesno",
     hint: "'ja' nur wenn das Datenblatt es ausdrücklich sagt (z.B. imprägniert, Typ H2, Feuchträume)",
   },
-  { key: "ean", label: "EAN / GTIN", type: "ean" },
+  { key: "ean", label: "EAN / GTIN", labelEn: "EAN / GTIN", type: "ean" },
 ];
+
+export const fieldLabel = (f: FieldDef, lang: "de" | "en") => (lang === "en" ? f.labelEn : f.label);
 
 export type FieldKey = (typeof FIELDS)[number]["key"];
 

@@ -5,9 +5,12 @@
 import "server-only";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { ai, chatModel, embed } from "./ai";
+import type { Lang } from "./i18n";
 import { db } from "./supabase";
 
 export const NOT_FOUND = "Das steht nicht in den Unterlagen.";
+const NOT_FOUND_EN = "This is not in the documents.";
+export const notFoundText = (lang: Lang) => (lang === "en" ? NOT_FOUND_EN : NOT_FOUND);
 
 // Passages less similar than this are treated as unrelated (cosine similarity, 0..1).
 const MIN_SIMILARITY = 0.3;
@@ -42,10 +45,12 @@ export async function search(query: string): Promise<Source[]> {
 
 /**
  * Follow-up questions like "Und wie dick ist die?" can't be searched as they are.
- * The model rewrites them into a standalone question using the conversation so far.
+ * The model rewrites them into a standalone German question using the conversation so far.
  */
-export async function standaloneQuestion(question: string, history: ChatMessage[]): Promise<string> {
-  if (history.length === 0) return question;
+export async function standaloneQuestion(question: string, history: ChatMessage[], lang: Lang = "de"): Promise<string> {
+  // German question without history: search with it as it is.
+  // English questions are rewritten too, because the datasheets are German.
+  if (history.length === 0 && lang === "de") return question;
 
   const conversation = history.map((m) => `${m.role === "user" ? "Nutzer" : "Assistent"}: ${m.content}`).join("\n");
   const completion = await ai().chat.completions.create({
@@ -64,16 +69,16 @@ export async function standaloneQuestion(question: string, history: ChatMessage[
   return completion.choices[0]?.message.content?.trim() || question;
 }
 
-const SYSTEM_PROMPT = `Du bist ein Assistent für Baustoff-Produktdaten.
-Beantworte die Frage NUR mit den nummerierten Quellen der letzten Nachricht. Antworte auf Deutsch, kurz und sachlich.
+const systemPrompt = (lang: Lang) => `Du bist ein Assistent für Baustoff-Produktdaten.
+Beantworte die Frage NUR mit den nummerierten Quellen der letzten Nachricht. Antworte auf ${lang === "en" ? "Englisch" : "Deutsch"}, kurz und sachlich.
 Belege jede Aussage mit der Quellennummer in eckigen Klammern direkt nach der Aussage, z.B. [1] oder [2][3].
 Bei Aufzählungen nutze eine Liste mit "- ". Nutze **fett** nur für Produktnamen.
-Wenn die Quellen die Frage nicht beantworten, antworte genau: "${NOT_FOUND}"`;
+Wenn die Quellen die Frage nicht beantworten, antworte genau: "${notFoundText(lang)}"`;
 
 /** Steps 1+2, and the messages for step 3. `messages` is null when nothing relevant was found. */
-export async function prepareAnswer(question: string, history: ChatMessage[] = []) {
+export async function prepareAnswer(question: string, history: ChatMessage[] = [], lang: Lang = "de") {
   const recent = history.slice(-MAX_HISTORY);
-  const query = await standaloneQuestion(question, recent);
+  const query = await standaloneQuestion(question, recent, lang);
   const sources = await search(query);
   if (sources.length === 0) return { query, sources, messages: null };
 
@@ -82,7 +87,7 @@ export async function prepareAnswer(question: string, history: ChatMessage[] = [
     .join("\n\n");
 
   const messages: ChatCompletionMessageParam[] = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: systemPrompt(lang) },
     ...recent, // earlier turns, so the answer fits the conversation
     { role: "user", content: `Quellen:\n${context}\n\nFrage: ${question}` },
   ];

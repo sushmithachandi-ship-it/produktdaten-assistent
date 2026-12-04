@@ -19,7 +19,7 @@ function inline(text: string, props: Props, keyPrefix: string): ReactNode[] {
           key={key}
           type="button"
           onClick={() => props.onCite(n)}
-          aria-label={`Quelle ${n} anzeigen`}
+          aria-label={`[${n}]`}
           className={`mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] -translate-y-px items-center justify-center rounded px-1 align-middle text-[0.72em] font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 ${
             props.active === n
               ? "bg-emerald-700 text-white"

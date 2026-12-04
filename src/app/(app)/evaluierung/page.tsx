@@ -2,6 +2,7 @@
 import EvalRunButton from "@/components/EvalRunButton";
 import { PageTitle } from "@/components/ui";
 import type { EvalSummary, ExtractionResult, QaResult } from "@/eval/run";
+import { getDict } from "@/lib/i18n-server";
 import { db } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ const pct = (s: { correct: number; total: number }) =>
 
 function Score({ label, s, hint }: { label: string; s: { correct: number; total: number }; hint: string }) {
   return (
-    <div className="rounded-lg bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-slate-200 bg-white p-4">
       <div className="text-xs text-slate-500">{label}</div>
       <div className="mt-1 text-2xl font-semibold">{pct(s)}</div>
       <div className="text-xs text-slate-500">
@@ -33,39 +34,37 @@ const Ok = ({ ok }: { ok: boolean | null }) =>
   ok === null ? <span className="text-slate-400">–</span> : ok ? <span className="text-emerald-700">✓</span> : <span className="text-red-700">✗</span>;
 
 export default async function EvalPage() {
+  const { t } = await getDict();
   const { data } = await db().from("eval_runs").select("*").order("created_at", { ascending: false }).limit(10);
   const runs = (data ?? []) as Run[];
   const latest = runs[0];
 
   return (
-    <>
-      <PageTitle
-        title="Evaluierung"
-        subtitle="Ein fester, von Hand geprüfter Testsatz (5 Datenblätter, 11 Fragen inkl. 3 Fragen ohne Antwort in den Unterlagen). So sieht man, ob eine Änderung an Prompt oder Modell besser oder schlechter ist."
-      />
+    <div className="max-w-6xl">
+      <PageTitle title={t.evaluation.title} subtitle={t.evaluation.subtitle} />
       <EvalRunButton />
 
       {latest && (
         <>
           <div className="mt-6 grid grid-cols-3 gap-4">
-            <Score label="Extraktion" s={latest.summary.extraction} hint="Attribute korrekt" />
-            <Score label="Suche (Retrieval)" s={latest.summary.retrieval} hint="richtiges Datenblatt gefunden" />
-            <Score label="Antworten" s={latest.summary.answers} hint="richtige Fakten bzw. korrekt verweigert" />
+            <Score label={t.evaluation.extraction} s={latest.summary.extraction} hint={t.evaluation.extractionHint} />
+            <Score label={t.evaluation.retrieval} s={latest.summary.retrieval} hint={t.evaluation.retrievalHint} />
+            <Score label={t.evaluation.answers} s={latest.summary.answers} hint={t.evaluation.answersHint} />
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Letzter Lauf: {new Date(latest.created_at).toLocaleString("de-DE")} · Modell: {latest.model}
+            {t.evaluation.lastRun}: {new Date(latest.created_at).toLocaleString(t.locale)} · {t.evaluation.model}: {latest.model}
             {latest.summary.missingFiles.length > 0 &&
-              ` · Nicht hochgeladen: ${latest.summary.missingFiles.join(", ")}`}
+              ` · ${t.evaluation.missing}: ${latest.summary.missingFiles.join(", ")}`}
           </p>
 
-          <h2 className="mt-8 mb-2 text-sm font-semibold">Fragen & Antworten</h2>
-          <table className="w-full rounded-lg bg-white text-xs shadow-sm">
+          <h2 className="mt-8 mb-2 text-sm font-semibold">{t.evaluation.qa}</h2>
+          <table className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white text-xs">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
-                <th className="px-3 py-2">Frage</th>
-                <th className="px-3 py-2">Antwort</th>
-                <th className="px-3 py-2">Suche</th>
-                <th className="px-3 py-2">Antwort ok</th>
+                <th className="px-3 py-2">{t.evaluation.question}</th>
+                <th className="px-3 py-2">{t.evaluation.answer}</th>
+                <th className="px-3 py-2">{t.evaluation.search}</th>
+                <th className="px-3 py-2">{t.evaluation.answerOk}</th>
               </tr>
             </thead>
             <tbody>
@@ -80,14 +79,14 @@ export default async function EvalPage() {
             </tbody>
           </table>
 
-          <h2 className="mt-8 mb-2 text-sm font-semibold">Extraktion (Abweichungen)</h2>
-          <table className="w-full rounded-lg bg-white text-xs shadow-sm">
+          <h2 className="mt-8 mb-2 text-sm font-semibold">{t.evaluation.deviations}</h2>
+          <table className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white text-xs">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
-                <th className="px-3 py-2">Datei</th>
-                <th className="px-3 py-2">Attribut</th>
-                <th className="px-3 py-2">Erwartet</th>
-                <th className="px-3 py-2">KI</th>
+                <th className="px-3 py-2">{t.evaluation.file}</th>
+                <th className="px-3 py-2">{t.evaluation.attribute}</th>
+                <th className="px-3 py-2">{t.evaluation.expected}</th>
+                <th className="px-3 py-2">{t.evaluation.ai}</th>
               </tr>
             </thead>
             <tbody>
@@ -101,7 +100,7 @@ export default async function EvalPage() {
               ))}
               {latest.results.extraction.every((r) => r.ok) && (
                 <tr>
-                  <td colSpan={4} className="px-3 py-4 text-center text-emerald-700">Alle Attribute korrekt.</td>
+                  <td colSpan={4} className="px-3 py-4 text-center text-emerald-700">{t.evaluation.allCorrect}</td>
                 </tr>
               )}
             </tbody>
@@ -109,21 +108,21 @@ export default async function EvalPage() {
 
           {runs.length > 1 && (
             <>
-              <h2 className="mt-8 mb-2 text-sm font-semibold">Verlauf</h2>
-              <table className="w-full rounded-lg bg-white text-xs shadow-sm">
+              <h2 className="mt-8 mb-2 text-sm font-semibold">{t.evaluation.history}</h2>
+              <table className="w-full overflow-hidden rounded-lg border border-slate-200 bg-white text-xs">
                 <thead className="bg-slate-50 text-left text-slate-500">
                   <tr>
-                    <th className="px-3 py-2">Zeitpunkt</th>
-                    <th className="px-3 py-2">Modell</th>
-                    <th className="px-3 py-2">Extraktion</th>
-                    <th className="px-3 py-2">Suche</th>
-                    <th className="px-3 py-2">Antworten</th>
+                    <th className="px-3 py-2">{t.evaluation.time}</th>
+                    <th className="px-3 py-2">{t.evaluation.model}</th>
+                    <th className="px-3 py-2">{t.evaluation.extraction}</th>
+                    <th className="px-3 py-2">{t.evaluation.search}</th>
+                    <th className="px-3 py-2">{t.evaluation.answers}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {runs.map((r) => (
                     <tr key={r.id} className="border-t border-slate-100">
-                      <td className="px-3 py-2">{new Date(r.created_at).toLocaleString("de-DE")}</td>
+                      <td className="px-3 py-2">{new Date(r.created_at).toLocaleString(t.locale)}</td>
                       <td className="px-3 py-2">{r.model}</td>
                       <td className="px-3 py-2">{pct(r.summary.extraction)}</td>
                       <td className="px-3 py-2">{pct(r.summary.retrieval)}</td>
@@ -136,6 +135,6 @@ export default async function EvalPage() {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

@@ -1,22 +1,30 @@
+"use client";
 // Small shared display pieces.
+import { useT } from "@/components/I18nProvider";
 import type { Issue } from "@/lib/validation";
 
 export function StatusBadge({ status }: { status: string }) {
+  const { t } = useT();
   return status === "freigegeben" ? (
-    <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">freigegeben</span>
+    <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
+      {t.status.approved}
+    </span>
   ) : (
-    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">in Prüfung</span>
+    <span className="whitespace-nowrap rounded-full bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+      {t.status.review}
+    </span>
   );
 }
 
 export function IssueCount({ issues }: { issues: Issue[] }) {
+  const { t } = useT();
   const errors = issues.filter((i) => i.level === "error").length;
   const warnings = issues.length - errors;
-  if (!issues.length) return <span className="text-xs text-emerald-700">✓ keine Befunde</span>;
+  if (!issues.length) return <span className="whitespace-nowrap text-xs text-emerald-700">✓ {t.issues.none}</span>;
   return (
-    <span className="text-xs">
-      {errors > 0 && <span className="mr-2 text-red-700">{errors} Fehler</span>}
-      {warnings > 0 && <span className="text-amber-700">{warnings} Hinweise</span>}
+    <span className="whitespace-nowrap text-xs">
+      {errors > 0 && <span className="mr-2 text-red-700">{t.issues.errors(errors)}</span>}
+      {warnings > 0 && <span className="text-amber-700">{t.issues.warnings(warnings)}</span>}
     </span>
   );
 }
@@ -24,8 +32,8 @@ export function IssueCount({ issues }: { issues: Issue[] }) {
 export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="mb-6">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      {subtitle && <p className="mt-1 max-w-3xl text-sm text-slate-600">{subtitle}</p>}
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+      {subtitle && <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">{subtitle}</p>}
     </div>
   );
 }

@@ -1,14 +1,19 @@
 "use client";
-// Upload box: sends the PDF to /api/documents, then opens the review page.
+// Upload box (click or drag & drop): sends the PDF to /api/documents, then opens the review page.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/I18nProvider";
+import { IconUpload } from "@/components/shell/Icons";
 
 export default function UploadForm() {
+  const { t } = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function upload(file: File) {
+    if (file.type !== "application/pdf") return setError(t.datasheets.onlyPdf);
     setBusy(true);
     setError(null);
     const form = new FormData();
@@ -16,7 +21,7 @@ export default function UploadForm() {
     const res = await fetch("/api/documents", { method: "POST", body: form });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "Upload fehlgeschlagen");
+      setError(json.error ?? "Upload failed");
       setBusy(false);
       return;
     }
@@ -24,19 +29,41 @@ export default function UploadForm() {
   }
 
   return (
-    <div className="rounded-lg border-2 border-dashed border-slate-300 bg-white p-6 text-center">
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        const f = e.dataTransfer.files?.[0];
+        if (f && !busy) upload(f);
+      }}
+      className={`rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors ${
+        dragging ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white"
+      }`}
+    >
       {busy ? (
-        <p className="text-sm text-slate-600">
-          Datenblatt wird gelesen, KI extrahiert Attribute, Regeln prüfen … (ca. 20–40 s)
-        </p>
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-1 w-48 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full w-1/3 rounded-full bg-emerald-600 motion-safe:animate-[slide_1.2s_ease-in-out_infinite]" />
+          </div>
+          <p className="text-sm text-slate-700">{t.datasheets.working}</p>
+          <p className="text-xs text-slate-500">{t.datasheets.workingHint}</p>
+        </div>
       ) : (
-        <label className="cursor-pointer text-sm text-slate-600">
-          <span className="font-medium text-emerald-700 underline">PDF-Datenblatt auswählen</span>
-          {" "}(Text-PDF, max. 4 MB)
+        <label className="flex cursor-pointer flex-col items-center gap-2">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+            <IconUpload />
+          </span>
+          <span className="text-sm font-medium text-emerald-700 hover:underline">{t.datasheets.pick}</span>
+          <span className="text-xs text-slate-500">{t.datasheets.pickHint}</span>
           <input
             type="file"
             accept="application/pdf"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
         </label>

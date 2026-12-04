@@ -7,7 +7,9 @@ export type Issue = {
   field: string;
   level: "error" | "warning"; // errors block approval, warnings only need a look
   rule: "format" | "quelle" | "dokument"; // which check produced it
-  message: string;
+  code: string; // message key, so the UI can show it in German or English (see i18n.ts)
+  params?: Record<string, string>;
+  message: string; // German text (stored, used in logs)
 };
 
 const isEmpty = (v: string | null | undefined) => v == null || v.trim() === "";
@@ -38,7 +40,7 @@ export function isValidEuroclass(v: string): boolean {
 function checkField(field: FieldDef, value: string | null): Issue[] {
   if (isEmpty(value)) {
     return field.required
-      ? [{ field: field.key, level: "error", rule: "format", message: "Pflichtfeld fehlt" }]
+      ? [{ field: field.key, level: "error", rule: "format", code: "required", message: "Pflichtfeld fehlt" }]
       : [];
   }
   const v = value!.trim();
@@ -47,7 +49,7 @@ function checkField(field: FieldDef, value: string | null): Issue[] {
     case "number": {
       const n = parseNumber(v);
       if (Number.isNaN(n)) {
-        return [{ field: field.key, level: "error", rule: "format", message: `Keine Zahl in ${field.unit}` }];
+        return [{ field: field.key, level: "error", rule: "format", code: "not_number", params: { unit: field.unit ?? "" }, message: `Keine Zahl in ${field.unit}` }];
       }
       if ((field.min !== undefined && n < field.min) || (field.max !== undefined && n > field.max)) {
         return [
@@ -55,6 +57,8 @@ function checkField(field: FieldDef, value: string | null): Issue[] {
             field: field.key,
             level: "warning",
             rule: "format",
+            code: "out_of_range",
+            params: { min: String(field.min), max: String(field.max), unit: field.unit ?? "" },
             message: `Unplausibler Wert (erwartet ${field.min}–${field.max} ${field.unit}). Einheit prüfen?`,
           },
         ];
@@ -64,15 +68,15 @@ function checkField(field: FieldDef, value: string | null): Issue[] {
     case "ean":
       return isValidEan(v)
         ? []
-        : [{ field: field.key, level: "error", rule: "format", message: "Ungültige EAN (Prüfziffer/Länge)" }];
+        : [{ field: field.key, level: "error", rule: "format", code: "bad_ean", message: "Ungültige EAN (Prüfziffer/Länge)" }];
     case "euroclass":
       return isValidEuroclass(v)
         ? []
-        : [{ field: field.key, level: "error", rule: "format", message: "Keine gültige Euroklasse (EN 13501-1)" }];
+        : [{ field: field.key, level: "error", rule: "format", code: "bad_euroclass", message: "Keine gültige Euroklasse (EN 13501-1)" }];
     case "yesno":
       return ["ja", "nein"].includes(v.toLowerCase())
         ? []
-        : [{ field: field.key, level: "error", rule: "format", message: "Nur 'ja' oder 'nein' erlaubt" }];
+        : [{ field: field.key, level: "error", rule: "format", code: "bad_yesno", message: "Nur 'ja' oder 'nein' erlaubt" }];
     default:
       return [];
   }
@@ -97,7 +101,7 @@ export function checkSources(extraction: Extraction, pages: string[]): Issue[] {
     if (!item || isEmpty(item.value)) continue;
 
     if (!item.page || !item.quote) {
-      issues.push({ field: f.key, level: "warning", rule: "quelle", message: "Keine Quelle angegeben" });
+      issues.push({ field: f.key, level: "warning", rule: "quelle", code: "no_source", message: "Keine Quelle angegeben" });
       continue;
     }
     const pageText = pages[item.page - 1];
@@ -106,6 +110,8 @@ export function checkSources(extraction: Extraction, pages: string[]): Issue[] {
         field: f.key,
         level: "warning",
         rule: "quelle",
+        code: "quote_not_found",
+        params: { page: String(item.page) },
         message: `Zitat nicht auf Seite ${item.page} gefunden – bitte prüfen`,
       });
     }

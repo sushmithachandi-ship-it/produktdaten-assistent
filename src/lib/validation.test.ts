@@ -52,7 +52,7 @@ describe("validateValues", () => {
   it("flags missing required fields as errors", () => {
     const issues = validateValues({ ...goodValues(), hersteller: null });
     expect(issues).toEqual([
-      { field: "hersteller", level: "error", rule: "format", message: "Pflichtfeld fehlt" },
+      { field: "hersteller", level: "error", rule: "format", code: "required", message: "Pflichtfeld fehlt" },
     ]);
     expect(hasErrors(issues)).toBe(true);
   });

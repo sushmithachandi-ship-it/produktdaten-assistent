@@ -2,7 +2,9 @@
 // The review table: AI value + source, editable by a person; rules re-check on every edit.
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { FIELDS, valuesOf, type Extraction, type Values } from "@/lib/fields";
+import { useT } from "@/components/I18nProvider";
+import { FIELDS, fieldLabel, valuesOf, type Extraction, type Values } from "@/lib/fields";
+import { issueText } from "@/lib/i18n";
 import { hasErrors, validateValues, type Issue } from "@/lib/validation";
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
 };
 
 export default function ReviewForm({ documentId, extraction, storedIssues, approvedValues, pdfUrl }: Props) {
+  const { t, lang } = useT();
   const router = useRouter();
   const aiValues = valuesOf(extraction);
   const [values, setValues] = useState<Values>(approvedValues ?? aiValues);
@@ -41,20 +44,21 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
     });
     const json = await res.json();
     setSaving(false);
-    if (!res.ok) return setMessage(json.error ?? "Fehler beim Speichern");
-    setMessage("Freigegeben und als Produktdaten gespeichert.");
+    if (!res.ok) return setMessage(json.error ?? t.review.saveFailed);
+    setMessage(t.review.approved);
     router.refresh();
   }
 
   return (
     <div className="mt-6">
-      <table className="w-full overflow-hidden rounded-lg bg-white text-sm shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <table className="w-full text-sm">
         <thead className="bg-slate-50 text-left text-xs text-slate-500">
           <tr>
-            <th className="w-48 px-4 py-2">Attribut</th>
-            <th className="w-64 px-4 py-2">Wert</th>
-            <th className="px-4 py-2">Quelle (Zitat aus dem Datenblatt)</th>
-            <th className="w-72 px-4 py-2">Prüfung</th>
+            <th className="w-48 px-4 py-2.5 font-medium">{t.review.attribute}</th>
+            <th className="w-64 px-4 py-2.5 font-medium">{t.review.value}</th>
+            <th className="px-4 py-2.5 font-medium">{t.review.source}</th>
+            <th className="w-72 px-4 py-2.5 font-medium">{t.review.check}</th>
           </tr>
         </thead>
         <tbody>
@@ -64,21 +68,21 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
             const issues = issuesFor(f.key);
             return (
               <tr key={f.key} className="border-t border-slate-100 align-top">
-                <td className="px-4 py-2 font-medium">
-                  {f.label}
+                <td className="px-4 py-2.5 font-medium text-slate-800">
+                  {fieldLabel(f, lang)}
                   {f.required && <span className="text-red-600"> *</span>}
                   {f.unit && <span className="block text-xs font-normal text-slate-500">{f.unit}</span>}
                 </td>
-                <td className="px-4 py-2">
+                <td className="px-4 py-2.5">
                   <input
                     value={values[f.key] ?? ""}
                     onChange={(e) => setValues({ ...values, [f.key]: e.target.value || null })}
                     placeholder="–"
-                    className="w-full rounded border border-slate-200 px-2 py-1 focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-md border border-slate-200 px-2 py-1.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
                   />
-                  {edited && <span className="text-xs text-blue-700">manuell geändert</span>}
+                  {edited && <span className="text-xs text-blue-700">{t.review.edited}</span>}
                 </td>
-                <td className="px-4 py-2 text-xs text-slate-600">
+                <td className="px-4 py-2.5 text-xs text-slate-600">
                   {src?.page ? (
                     <>
                       <a
@@ -86,20 +90,20 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
                         target="_blank"
                         className="mr-2 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 hover:bg-slate-200"
                       >
-                        S. {src.page}
+                        {t.review.page} {src.page}
                       </a>
                       {src.quote && <span className="italic">„{src.quote}“</span>}
                     </>
                   ) : (
-                    <span className="text-slate-400">nicht im Datenblatt</span>
+                    <span className="text-slate-400">{t.review.notInSheet}</span>
                   )}
                 </td>
-                <td className="px-4 py-2 text-xs">
-                  {issues.length === 0 && values[f.key] && <span className="text-emerald-700">✓ ok</span>}
+                <td className="px-4 py-2.5 text-xs">
+                  {issues.length === 0 && values[f.key] && <span className="text-emerald-700">✓ {t.review.ok}</span>}
                   {issues.map((i) => (
                     <div key={i.message} className={i.level === "error" ? "text-red-700" : "text-amber-700"}>
                       {i.level === "error" ? "✗ " : "⚠ "}
-                      {i.message}
+                      {issueText(i, t)}
                     </div>
                   ))}
                 </td>
@@ -108,6 +112,7 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
           })}
         </tbody>
       </table>
+      </div>
 
       <div className="mt-4 flex items-center gap-4">
         <button
@@ -115,9 +120,9 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
           disabled={blocked || saving}
           className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
-          {saving ? "Speichere …" : approvedValues ? "Erneut freigeben" : "Freigeben"}
+          {saving ? t.review.saving : approvedValues ? t.review.reapprove : t.review.approve}
         </button>
-        {blocked && <span className="text-sm text-red-700">Erst Fehler beheben, dann freigeben.</span>}
+        {blocked && <span className="text-sm text-red-700">{t.review.fixFirst}</span>}
         {message && <span className="text-sm text-slate-700">{message}</span>}
       </div>
     </div>

@@ -31,6 +31,8 @@ export async function ingestPdf(filename: string, data: Uint8Array): Promise<str
         field: "dokument",
         level: "warning",
         rule: "dokument",
+        code: "scanned_pages",
+        params: { pages: scanned.join(", ") },
         message: `Seite(n) ${scanned.join(", ")} ohne Text (Scan?) – dort wurde nichts gelesen`,
       });
     }
