@@ -17,3 +17,4 @@ export const IconCheck = svg("M9 11.5 11.5 14 16 9.5M5 4h14a1 1 0 0 1 1 1v14a1 1
 export const IconLogout = svg("M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10");
 export const IconUpload = svg("M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3");
 export const IconChevron = svg("m6 9 6 6 6-6");
+export const IconTrash = svg("M4 7h16M10 11v6M14 11v6M5 7l1 13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-13M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3");

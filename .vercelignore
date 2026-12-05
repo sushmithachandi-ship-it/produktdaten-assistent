@@ -1,5 +1,5 @@
 .env*
 !.env.example
-samples/*.pdf
+testdokumente/*.pdf
 supabase/.temp
 .claude

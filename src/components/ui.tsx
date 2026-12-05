@@ -5,6 +5,13 @@ import type { Issue } from "@/lib/validation";
 
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useT();
+  if (status === "abgelehnt") {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-800 ring-1 ring-red-200">
+        {t.status.declined}
+      </span>
+    );
+  }
   return status === "freigegeben" ? (
     <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
       {t.status.approved}

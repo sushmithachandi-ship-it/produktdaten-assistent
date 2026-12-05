@@ -44,7 +44,7 @@ Question ──► embedding ──► vector search (top 6, similarity ≥ 0.3)
 2. **Supabase:** create a project, then run `supabase/schema.sql` in the SQL editor.
 3. **Env:** `cp .env.example .env.local` and fill in the values.
 4. **Run:** `npm install && npm run dev` → http://localhost:3000
-5. **Demo data:** download the PDFs listed in `samples/README.md` and upload them on the start page.
+5. **Demo data:** download the PDFs listed in `testdokumente/README.md` and upload them on the start page.
 6. **Users:** create accounts in Supabase (Authentication → Users → Add user) and turn off public sign-ups.
 7. **Deploy:** import the GitHub repo in Vercel and add the same env vars.
 

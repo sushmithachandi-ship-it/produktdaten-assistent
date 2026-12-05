@@ -1,4 +1,4 @@
-// Hand-checked test set for the 5 sample datasheets (see samples/README.md).
+// Hand-checked test set for the 5 sample datasheets (see testdokumente/README.md).
 // Expected values were read from the datasheet text by hand. If you change the
 // sample PDFs, update this file.
 

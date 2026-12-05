@@ -11,7 +11,7 @@ create table if not exists public.documents (
   page_count int not null,
   extraction jsonb not null,            -- {field: {value, page, quote}}
   issues jsonb not null default '[]',   -- validation results
-  status text not null default 'in_pruefung' check (status in ('in_pruefung', 'freigegeben')),
+  status text not null default 'in_pruefung' check (status in ('in_pruefung', 'freigegeben', 'abgelehnt')),
   created_at timestamptz not null default now()
 );
 

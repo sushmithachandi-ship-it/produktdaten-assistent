@@ -64,6 +64,7 @@ export default async function DocumentPage(props: PageProps<"/dokumente/[id]">) 
 
       <ReviewForm
         documentId={doc.id}
+        status={doc.status}
         extraction={extraction}
         storedIssues={doc.issues as Issue[]}
         approvedValues={(product?.attributes as Values) ?? null}

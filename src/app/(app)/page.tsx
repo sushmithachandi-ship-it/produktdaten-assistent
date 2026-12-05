@@ -1,6 +1,7 @@
 // Datenblätter (home): upload + all datasheets, with tabs for "in review" and "approved".
 // The approved tab is the product data (replaces a separate products page).
 import Link from "next/link";
+import DeleteButton from "@/components/DeleteButton";
 import UploadForm from "@/components/UploadForm";
 import { IssueCount, StatusBadge } from "@/components/ui";
 import { FIELDS, fieldLabel, type Values } from "@/lib/fields";
@@ -83,6 +84,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   </th>
                 ))}
                 <th className="px-4 py-2.5 font-medium">{t.products.approvedAt}</th>
+                <th className="w-0 px-4 py-2.5"><span className="sr-only">{t.datasheets.delete}</span></th>
               </tr>
             ) : (
               <tr>
@@ -91,15 +93,22 @@ export default async function HomePage(props: PageProps<"/">) {
                 <th className="px-4 py-2.5 font-medium">{t.datasheets.check}</th>
                 <th className="px-4 py-2.5 font-medium">{t.datasheets.uploaded}</th>
                 <th className="px-4 py-2.5 font-medium">{t.datasheets.status}</th>
+                <th className="w-0 px-4 py-2.5"><span className="sr-only">{t.datasheets.delete}</span></th>
               </tr>
             )}
           </thead>
           <tbody>
             {rows.map((d) => {
+              const label = d.produkt ?? d.filename;
+              const remove = (
+                <td className="px-4 py-3 text-right">
+                  <DeleteButton id={d.id} name={label} />
+                </td>
+              );
               const name = (
                 <td className="px-4 py-3">
                   <Link href={`/dokumente/${d.id}`} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
-                    {d.produkt ?? d.filename}
+                    {label}
                   </Link>
                   <div className="text-xs text-slate-500">{d.filename}</div>
                 </td>
@@ -116,6 +125,7 @@ export default async function HomePage(props: PageProps<"/">) {
                     <td className="px-4 py-3 text-slate-500">
                       {p ? new Date(p.approved_at).toLocaleDateString(t.locale) : "–"}
                     </td>
+                    {remove}
                   </tr>
                 );
               }
@@ -130,12 +140,13 @@ export default async function HomePage(props: PageProps<"/">) {
                   <td className="px-4 py-3">
                     <StatusBadge status={d.status} />
                   </td>
+                  {remove}
                 </tr>
               );
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={tab === "freigegeben" ? PRODUCT_COLUMNS.length + 2 : 5} className="px-4 py-10 text-center text-slate-500">
+                <td colSpan={tab === "freigegeben" ? PRODUCT_COLUMNS.length + 3 : 6} className="px-4 py-10 text-center text-slate-500">
                   {tab === "freigegeben" ? t.products.empty : t.datasheets.empty}
                 </td>
               </tr>

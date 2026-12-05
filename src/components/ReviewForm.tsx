@@ -9,13 +9,14 @@ import { hasErrors, validateValues, type Issue } from "@/lib/validation";
 
 type Props = {
   documentId: string;
+  status: string;
   extraction: Extraction;
   storedIssues: Issue[];
   approvedValues: Values | null;
   pdfUrl: string | null;
 };
 
-export default function ReviewForm({ documentId, extraction, storedIssues, approvedValues, pdfUrl }: Props) {
+export default function ReviewForm({ documentId, status, extraction, storedIssues, approvedValues, pdfUrl }: Props) {
   const { t, lang } = useT();
   const router = useRouter();
   const aiValues = valuesOf(extraction);
@@ -33,6 +34,18 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
     // Source warnings only apply to the AI's original value
     const source = edited ? [] : storedIssues.filter((i) => i.field === key && i.rule === "quelle");
     return [...formatIssues.filter((i) => i.field === key), ...source];
+  }
+
+  async function decline() {
+    setSaving(true);
+    setMessage(null);
+    const res = await fetch(`/api/documents/${documentId}/decline`, { method: "POST" });
+    const json = await res.json();
+    setSaving(false);
+    if (!res.ok) return setMessage(json.error ?? t.review.saveFailed);
+    setValues(aiValues);
+    setMessage(t.review.declined);
+    router.refresh();
   }
 
   async function approve() {
@@ -131,6 +144,13 @@ export default function ReviewForm({ documentId, extraction, storedIssues, appro
             className="rounded-md bg-emerald-700 px-5 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             {saving ? t.review.saving : approvedValues ? t.review.reapprove : t.review.approve}
+          </button>
+          <button
+            onClick={decline}
+            disabled={saving || status === "abgelehnt"}
+            className="rounded-md border border-red-300 bg-white px-5 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400"
+          >
+            {t.review.decline}
           </button>
           {blocked && <span className="text-sm text-red-700">{t.review.fixFirst}</span>}
           {message && <span className="text-sm text-slate-700">{message}</span>}
